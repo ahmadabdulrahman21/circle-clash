@@ -1,0 +1,1318 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>11 Circles</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --blue: #38bdf8;
+            --red: #fb7185;
+            --bg: #080d1b;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 25px;
+            font-family: Arial, sans-serif;
+            color: white;
+            background:
+                radial-gradient(ellipse at 20% 10%, #172554 0%, transparent 45%),
+                radial-gradient(ellipse at 85% 85%, #312e81 0%, transparent 40%),
+                var(--bg);
+            overflow-x: hidden;
+        }
+
+        .game {
+            width: 100%;
+            max-width: 760px;
+            padding: 35px 25px;
+            border: 1px solid rgba(255, 255, 255, .1);
+            border-radius: 28px;
+            background: rgba(15, 23, 42, .82);
+            box-shadow:
+                0 30px 90px rgba(0, 0, 0, .5),
+                inset 0 1px rgba(255, 255, 255, .08);
+            backdrop-filter: blur(20px);
+            text-align: center;
+        }
+
+        h1 {
+            font-size: clamp(28px, 5vw, 42px);
+            font-weight: 900;
+            letter-spacing: 1px;
+            background: linear-gradient(90deg, #38bdf8, #a78bfa, #fb7185);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: #94a3b8;
+            font-size: 14px;
+            margin-bottom: 30px;
+        }
+
+        .players {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .player {
+            flex: 1;
+            max-width: 220px;
+            padding: 15px;
+            border: 1px solid rgba(255, 255, 255, .08);
+            border-radius: 16px;
+            background: rgba(255, 255, 255, .035);
+            transition: .3s ease;
+        }
+
+        .player h2 {
+            font-size: 17px;
+            margin-bottom: 6px;
+        }
+
+        .player p {
+            font-size: 12px;
+            color: #94a3b8;
+        }
+
+        .player.active.blue {
+            border-color: var(--blue);
+            box-shadow: 0 0 25px rgba(56, 189, 248, .2);
+            background: rgba(56, 189, 248, .08);
+            transform: translateY(-4px);
+        }
+
+        .player.active.red {
+            border-color: var(--red);
+            box-shadow: 0 0 25px rgba(251, 113, 133, .2);
+            background: rgba(251, 113, 133, .08);
+            transform: translateY(-4px);
+        }
+
+        .status {
+            min-height: 24px;
+            margin-bottom: 22px;
+            color: #cbd5e1;
+            font-size: 15px;
+        }
+
+        .board-wrap {
+            width: 100%;
+            padding: 25px 12px;
+            border-radius: 22px;
+            border: 1px solid rgba(255, 255, 255, .06);
+            background: linear-gradient(145deg, rgba(30, 41, 59, .75), rgba(15, 23, 42, .9));
+            box-shadow: inset 0 2px 15px rgba(0, 0, 0, .3);
+            overflow: hidden;
+            perspective: 1000px;
+        }
+
+        .board {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 25px;
+            transform: rotateX(3deg);
+            transform-style: preserve-3d;
+        }
+
+        .row {
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: clamp(10px, 3vw, 25px);
+            width: max-content;
+            max-width: 100%;
+            padding: 5px 0;
+            touch-action: none;
+        }
+
+        .circle {
+            position: relative;
+            flex: 0 0 auto;
+            width: clamp(43px, 9vw, 65px);
+            height: clamp(43px, 9vw, 65px);
+            border: 2px solid var(--blue);
+            border-radius: 50%;
+            background: transparent;
+            box-shadow:
+                0 0 10px rgba(56, 189, 248, .18),
+                inset 0 0 8px rgba(56, 189, 248, .08);
+            cursor: grab;
+            transition:
+                opacity .3s ease,
+                transform .3s ease,
+                box-shadow .3s ease;
+            transform: translateZ(8px);
+            z-index: 1;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .circle:not(.removed):hover {
+            transform: translateY(-4px) translateZ(14px);
+            box-shadow:
+                0 0 16px rgba(56, 189, 248, .4),
+                inset 0 0 10px rgba(56, 189, 248, .15);
+        }
+
+        .circle.removed {
+            opacity: .2;
+            background: transparent;
+            border-color: var(--blue);
+            filter: none;
+            transform: scale(.95) translateZ(0);
+            box-shadow:
+                0 0 5px rgba(56, 189, 248, .1),
+                inset 0 0 5px rgba(56, 189, 248, .04);
+            pointer-events: none;
+        }
+
+        .scratch-layer {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        .scratch-line {
+            fill: none;
+            stroke-width: 7;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            filter: drop-shadow(0 0 5px currentColor);
+            animation: lineAppear .18s ease-out;
+        }
+
+        .scratch-line.player1 {
+            stroke: var(--blue);
+            color: var(--blue);
+        }
+
+        .scratch-line.player2 {
+            stroke: var(--red);
+            color: var(--red);
+        }
+
+        @keyframes lineAppear {
+            from {
+                opacity: 0;
+            }
+
+            to {
+                opacity: 1;
+            }
+        }
+
+        .controls {
+            margin-top: 25px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .restart {
+            padding: 12px 25px;
+            border: 1px solid rgba(255, 255, 255, .15);
+            border-radius: 12px;
+            color: white;
+            background: linear-gradient(135deg, #334155, #1e293b);
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: .2s ease;
+        }
+
+        .restart:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, .3);
+        }
+
+        .instructions {
+            margin-top: 20px;
+            color: #64748b;
+            font-size: 12px;
+            line-height: 1.7;
+        }
+
+        .modal {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            background: rgba(0, 0, 0, .75);
+            backdrop-filter: blur(10px);
+            opacity: 0;
+            visibility: hidden;
+            transition: .3s ease;
+            z-index: 10;
+        }
+
+        .modal.show {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal-content {
+            width: 100%;
+            max-width: 380px;
+            padding: 35px 25px;
+            border: 1px solid rgba(255, 255, 255, .12);
+            border-radius: 25px;
+            background: linear-gradient(145deg, #1e293b, #0f172a);
+            box-shadow: 0 25px 80px rgba(0, 0, 0, .5);
+            transform: scale(.8) translateY(20px);
+            transition: .35s cubic-bezier(.2, .8, .2, 1);
+        }
+
+        .modal.show .modal-content {
+            transform: scale(1) translateY(0);
+        }
+
+        .trophy {
+            font-size: 55px;
+            margin-bottom: 15px;
+            animation: trophyBounce 1s infinite alternate ease-in-out;
+        }
+
+        @keyframes trophyBounce {
+            to {
+                transform: translateY(-8px) rotate(5deg);
+            }
+        }
+
+        .modal h2 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .modal p {
+            color: #94a3b8;
+            margin-bottom: 25px;
+            line-height: 1.6;
+        }
+
+        /* Rules panel */
+
+        .rules {
+            margin-top: 28px;
+            padding: 20px;
+            text-align: left;
+            border: 1px solid rgba(148, 163, 184, .13);
+            border-radius: 18px;
+            background: linear-gradient(145deg, rgba(30, 41, 59, .45), rgba(2, 6, 23, .4));
+            box-shadow: inset 0 1px rgba(255, 255, 255, .035);
+            transition: border-color .25s ease, transform .25s ease;
+        }
+
+        .rules:hover {
+            border-color: rgba(56, 189, 248, .24);
+            transform: translateY(-2px);
+        }
+
+        .rules h2 {
+            margin-bottom: 12px;
+            color: #e2e8f0;
+            font-size: 17px;
+            text-align: center;
+        }
+
+        .rules ol {
+            padding-left: 22px;
+            color: #94a3b8;
+            font-size: 13px;
+            line-height: 1.8;
+        }
+
+        .rules li {
+            padding-left: 4px;
+            margin-bottom: 5px;
+        }
+
+        .rules li::marker {
+            color: #38bdf8;
+            font-weight: 700;
+        }
+
+        .rules strong {
+            color: #e2e8f0;
+        }
+
+        @media (max-width: 480px) {
+            body {
+                padding: 12px;
+            }
+
+            .game {
+                padding: 25px 12px;
+            }
+
+            .board-wrap {
+                padding: 20px 5px;
+            }
+
+            .board {
+                gap: 20px;
+            }
+
+            .row {
+                gap: clamp(8px, 2.5vw, 14px);
+            }
+        }
+
+        /* Enhanced motion and visual polish */
+
+        body {
+            position: relative;
+            isolation: isolate;
+            background-color: #070b17;
+            background-image:
+                linear-gradient(rgba(56, 189, 248, .025) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(56, 189, 248, .025) 1px, transparent 1px),
+                radial-gradient(ellipse at 15% 12%, rgba(37, 99, 235, .24), transparent 42%),
+                radial-gradient(ellipse at 85% 82%, rgba(124, 58, 237, .2), transparent 42%),
+                #070b17;
+            background-size: 42px 42px, 42px 42px, auto, auto, auto;
+        }
+
+        body::before,
+        body::after {
+            content: "";
+            position: fixed;
+            z-index: -1;
+            width: 340px;
+            height: 340px;
+            border-radius: 50%;
+            filter: blur(85px);
+            opacity: .22;
+            pointer-events: none;
+            animation: ambientDrift 12s ease-in-out infinite alternate;
+        }
+
+        body::before {
+            top: -130px;
+            left: -120px;
+            background: #0284c7;
+        }
+
+        body::after {
+            right: -140px;
+            bottom: -140px;
+            background: #7c3aed;
+            animation-delay: -6s;
+        }
+
+        @keyframes ambientDrift {
+            from {
+                transform: translate3d(0, 0, 0) scale(.9);
+            }
+
+            to {
+                transform: translate3d(55px, 45px, 0) scale(1.16);
+            }
+        }
+
+        .game {
+            position: relative;
+            overflow: hidden;
+            animation: gameEnter .8s cubic-bezier(.2, .8, .2, 1) both;
+            background:
+                linear-gradient(145deg, rgba(17, 29, 52, .94), rgba(8, 15, 31, .92));
+            border-color: rgba(148, 163, 184, .16);
+            box-shadow:
+                0 35px 100px rgba(0, 0, 0, .55),
+                0 0 55px rgba(56, 189, 248, .07),
+                inset 0 1px rgba(255, 255, 255, .1);
+        }
+
+        .game::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 12%;
+            right: 12%;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(125, 211, 252, .65), transparent);
+            pointer-events: none;
+        }
+
+        @keyframes gameEnter {
+            from {
+                opacity: 0;
+                transform: translateY(24px) scale(.985);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        h1 {
+            text-shadow: 0 0 32px rgba(56, 189, 248, .12);
+            animation: titleGlow 4s ease-in-out infinite alternate;
+        }
+
+        @keyframes titleGlow {
+            from {
+                filter: drop-shadow(0 0 0 rgba(56, 189, 248, 0));
+            }
+
+            to {
+                filter: drop-shadow(0 0 13px rgba(56, 189, 248, .22));
+            }
+        }
+
+        .player {
+            position: relative;
+            overflow: hidden;
+            backdrop-filter: blur(10px);
+        }
+
+        .player::after {
+            content: "";
+            position: absolute;
+            top: -80%;
+            left: -45%;
+            width: 35%;
+            height: 260%;
+            transform: rotate(25deg);
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .09), transparent);
+            transition: left .65s ease;
+            pointer-events: none;
+        }
+
+        .player.active::after {
+            left: 115%;
+        }
+
+        .player.active.blue {
+            animation: blueTurnPulse 2.2s ease-in-out infinite;
+        }
+
+        .player.active.red {
+            animation: redTurnPulse 2.2s ease-in-out infinite;
+        }
+
+        @keyframes blueTurnPulse {
+
+            0%,
+            100% {
+                box-shadow: 0 0 16px rgba(56, 189, 248, .12);
+            }
+
+            50% {
+                box-shadow: 0 0 30px rgba(56, 189, 248, .28);
+            }
+        }
+
+        @keyframes redTurnPulse {
+
+            0%,
+            100% {
+                box-shadow: 0 0 16px rgba(251, 113, 133, .12);
+            }
+
+            50% {
+                box-shadow: 0 0 30px rgba(251, 113, 133, .28);
+            }
+        }
+
+        .status {
+            display: inline-block;
+            padding: 9px 16px;
+            border: 1px solid rgba(148, 163, 184, .12);
+            border-radius: 999px;
+            background: rgba(15, 23, 42, .55);
+            box-shadow: inset 0 1px rgba(255, 255, 255, .04);
+            animation: statusFade .35s ease both;
+        }
+
+        @keyframes statusFade {
+            from {
+                opacity: .35;
+                transform: translateY(4px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .board-wrap {
+            position: relative;
+            background:
+                radial-gradient(ellipse at 50% 45%, rgba(30, 64, 105, .28), transparent 70%),
+                linear-gradient(145deg, rgba(30, 41, 59, .72), rgba(8, 15, 31, .88));
+            box-shadow:
+                inset 0 1px rgba(255, 255, 255, .055),
+                inset 0 -15px 30px rgba(0, 0, 0, .18),
+                0 18px 38px rgba(0, 0, 0, .2);
+        }
+
+        .board {
+            animation: boardEnter .9s .12s cubic-bezier(.2, .8, .2, 1) both;
+        }
+
+        @keyframes boardEnter {
+            from {
+                opacity: 0;
+                transform: rotateX(8deg) translateY(18px) scale(.97);
+            }
+
+            to {
+                opacity: 1;
+                transform: rotateX(3deg) translateY(0) scale(1);
+            }
+        }
+
+        .circle {
+            background:
+                radial-gradient(circle at 35% 28%, rgba(255, 255, 255, .07), transparent 55%),
+                rgba(2, 6, 23, .16);
+            box-shadow:
+                0 7px 0 rgba(8, 47, 73, .28),
+                0 0 14px rgba(56, 189, 248, .16),
+                inset 0 0 12px rgba(56, 189, 248, .06);
+        }
+
+        .circle:not(.removed):active {
+            cursor: grabbing;
+            transform: scale(.94) translateZ(4px);
+        }
+
+        .circle.removed {
+            animation: circleScratched .28s cubic-bezier(.2, .8, .2, 1) both;
+        }
+
+        @keyframes circleScratched {
+            0% {
+                opacity: 1;
+                transform: scale(1) translateZ(8px);
+            }
+
+            55% {
+                opacity: .32;
+                transform: scale(1.12) translateZ(12px);
+            }
+
+            100% {
+                opacity: .2;
+                transform: scale(.95) translateZ(0);
+            }
+        }
+
+        .scratch-line {
+            stroke-dasharray: 1;
+            stroke-dashoffset: 0;
+            animation: scratchDraw .28s ease-out both, lineGlow 2s .28s ease-in-out infinite alternate;
+        }
+
+        @keyframes scratchDraw {
+            from {
+                stroke-dasharray: 1;
+                opacity: .35;
+            }
+
+            to {
+                stroke-dasharray: 1;
+                opacity: 1;
+            }
+        }
+
+        @keyframes lineGlow {
+            from {
+                filter: drop-shadow(0 0 3px currentColor);
+            }
+
+            to {
+                filter: drop-shadow(0 0 9px currentColor);
+            }
+        }
+
+        .restart {
+            position: relative;
+            overflow: hidden;
+            border-color: rgba(148, 163, 184, .2);
+            box-shadow: 0 7px 18px rgba(0, 0, 0, .2), inset 0 1px rgba(255, 255, 255, .08);
+        }
+
+        .restart::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            transform: translateX(-120%);
+            background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .14), transparent);
+            transition: transform .55s ease;
+        }
+
+        .restart:hover::before {
+            transform: translateX(120%);
+        }
+
+        .rules {
+            border-color: rgba(148, 163, 184, .13);
+            background:
+                linear-gradient(145deg, rgba(30, 41, 59, .45), rgba(2, 6, 23, .4));
+            box-shadow: inset 0 1px rgba(255, 255, 255, .035);
+            transition: border-color .25s ease, transform .25s ease;
+        }
+
+        .rules:hover {
+            border-color: rgba(56, 189, 248, .24);
+            transform: translateY(-2px);
+        }
+
+        .rules li::marker {
+            color: #38bdf8;
+            font-weight: 700;
+        }
+
+        .modal {
+            background:
+                radial-gradient(circle at 50% 45%, rgba(30, 64, 175, .18), transparent 48%),
+                rgba(2, 6, 23, .82);
+        }
+
+        .modal-content {
+            position: relative;
+            overflow: hidden;
+            border-color: rgba(125, 211, 252, .2);
+            background:
+                radial-gradient(ellipse at 50% 0%, rgba(56, 189, 248, .13), transparent 60%),
+                linear-gradient(145deg, #1e293b, #0b1224);
+            box-shadow:
+                0 30px 100px rgba(0, 0, 0, .6),
+                0 0 50px rgba(56, 189, 248, .12),
+                inset 0 1px rgba(255, 255, 255, .08);
+        }
+
+        .modal.show .trophy {
+            animation: trophyWin .8s .15s cubic-bezier(.2, .8, .2, 1) both,
+                trophyFloat 2.4s 1s ease-in-out infinite;
+        }
+
+        @keyframes trophyWin {
+            0% {
+                opacity: 0;
+                transform: translateY(28px) scale(.45) rotate(-18deg);
+            }
+
+            70% {
+                opacity: 1;
+                transform: translateY(-7px) scale(1.18) rotate(7deg);
+            }
+
+            100% {
+                opacity: 1;
+                transform: translateY(0) scale(1) rotate(0);
+            }
+        }
+
+        @keyframes trophyFloat {
+
+            0%,
+            100% {
+                translate: 0 0;
+            }
+
+            50% {
+                translate: 0 -7px;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+
+            *,
+            *::before,
+            *::after {
+                animation-duration: .01ms !important;
+                animation-iteration-count: 1 !important;
+                scroll-behavior: auto !important;
+                transition-duration: .01ms !important;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <main class="game">
+        <h1>Circle Clash</h1>
+        <p class="subtitle">A Two-Player Strategy Game</p>
+
+        <div class="players">
+            <div class="player blue active" id="player1">
+                <h2>🔵 Player 1</h2>
+                <p>Blue</p>
+            </div>
+
+            <div class="player red" id="player2">
+                <h2>🔴 Player 2</h2>
+                <p>Red</p>
+            </div>
+        </div>
+
+        <p class="status" id="status">
+            Player 1's turn — select a circle.
+        </p>
+
+        <div class="board-wrap">
+            <div class="board" id="board">
+                <div class="row">
+                    <button class="circle" type="button"></button>
+                </div>
+
+                <div class="row">
+                    <button class="circle" type="button"></button>
+                    <button class="circle" type="button"></button>
+                    <button class="circle" type="button"></button>
+                    <button class="circle" type="button"></button>
+                </div>
+
+                <div class="row">
+                    <button class="circle" type="button"></button>
+                    <button class="circle" type="button"></button>
+                    <button class="circle" type="button"></button>
+                    <button class="circle" type="button"></button>
+                    <button class="circle" type="button"></button>
+                    <button class="circle" type="button"></button>
+                </div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button class="restart" id="restartButton" type="button">
+                ↻ Restart Game
+            </button>
+        </div>
+
+        <p class="instructions">
+            Hold the left mouse button and drag across circles in the same row.<br>
+            Move backward to restore your selection before releasing.
+        </p>
+
+        <section class="rules" aria-labelledby="rules-title">
+            <h2 id="rules-title">How to Play</h2>
+
+            <ol>
+                <li><strong>Two players:</strong> Players take turns. Player 1 uses blue and Player 2 uses red.</li>
+
+                <li><strong>Start a move:</strong> Hold the left mouse button (or touch and hold) on an untouched
+                    circle.</li>
+
+                <li><strong>Scratch by dragging:</strong> Drag horizontally across one or more circles in the same row
+                    to select them with your line.</li>
+
+                <li><strong>One row per turn:</strong> You cannot move between rows during the same turn.</li>
+
+                <li><strong>Change your mind:</strong> Before releasing, drag backward to restore circles that are no
+                    longer in your selection.</li>
+
+                <li><strong>Respect the other player:</strong> You cannot scratch circles already claimed by your
+                    opponent or drag your line through them.</li>
+
+                <li><strong>Circles stay visible:</strong> Scratched circles become dim, and their colored lines show
+                    which player scratched them.</li>
+
+                <li><strong>How to win:</strong> The player who makes exactly one circle remain wins. The last circle
+                    stays visible and is not scratched.</li>
+
+                <li><strong>Release to finish:</strong> The move is confirmed and the winner is checked only after you
+                    release the mouse or lift your finger.</li>
+
+                <li><strong>Play again:</strong> Press Restart Game or Play Again to reset all circles and start with
+                    Player 1.</li>
+            </ol>
+        </section>
+    </main>
+
+    <div class="modal" id="winnerModal">
+        <div class="modal-content">
+            <div class="trophy">🏆</div>
+            <h2 id="winnerTitle">Player 1 Wins!</h2>
+            <p id="winnerMessage">Congratulations!</p>
+
+            <button class="restart" id="playAgainButton" type="button">
+                Play Again
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const board = document.getElementById("board");
+        const circles = document.querySelectorAll(".circle");
+        const status = document.getElementById("status");
+        const winnerModal = document.getElementById("winnerModal");
+        const winnerTitle = document.getElementById("winnerTitle");
+        const winnerMessage = document.getElementById("winnerMessage");
+        const player1Card = document.getElementById("player1");
+        const player2Card = document.getElementById("player2");
+
+        let currentPlayer = 1;
+        let gameOver = false;
+        let isDragging = false;
+        let currentRow = null;
+        let firstCircle = null;
+        let scratchedThisTurn = [];
+        let activeScratchLine = null;
+        let pointerId = null;
+        let latestPointerX = null;
+        let animationFrame = null;
+
+        const scratchOwners = new Map();
+
+        document.querySelectorAll(".row").forEach(row => {
+            const svg = document.createElementNS(
+                "http://www.w3.org/2000/svg",
+                "svg"
+            );
+
+            svg.classList.add("scratch-layer");
+            svg.setAttribute("preserveAspectRatio", "none");
+            row.appendChild(svg);
+        });
+
+        function getRemainingCircles() {
+            return [...circles].filter(
+                circle => !circle.classList.contains("removed")
+            ).length;
+        }
+
+        function createScratchLine(row, circle, player) {
+            const svg = row.querySelector(".scratch-layer");
+            const rowRect = row.getBoundingClientRect();
+            const rect = circle.getBoundingClientRect();
+
+            const leftX = rect.left - rowRect.left;
+            const rightX = rect.right - rowRect.left;
+            const centerY = rect.top + rect.height / 2 - rowRect.top;
+
+            const line = document.createElementNS(
+                "http://www.w3.org/2000/svg",
+                "line"
+            );
+
+            line.setAttribute("x1", leftX);
+            line.setAttribute("y1", centerY);
+            line.setAttribute("x2", rightX);
+            line.setAttribute("y2", centerY);
+
+            line.classList.add("scratch-line", `player${player}`);
+            line.dataset.player = player;
+
+            svg.appendChild(line);
+
+            return line;
+        }
+
+        function getOpponentBlocker(clientX) {
+            if (!currentRow || !firstCircle) return null;
+
+            const rowCircles = [...currentRow.querySelectorAll(".circle")];
+            const firstIndex = rowCircles.indexOf(firstCircle);
+            const startRect = firstCircle.getBoundingClientRect();
+            const startX = startRect.left + startRect.width / 2;
+            const direction = clientX >= startX ? 1 : -1;
+
+            for (
+                let i = firstIndex + direction;
+                i >= 0 && i < rowCircles.length;
+                i += direction
+            ) {
+                const circle = rowCircles[i];
+                const owner = scratchOwners.get(circle);
+
+                if (owner === currentPlayer) continue;
+                if (owner !== undefined) return circle;
+            }
+
+            return null;
+        }
+
+        function getLimitedPointerX(clientX) {
+            if (!currentRow || !firstCircle) return clientX;
+
+            const rowCircles = [...currentRow.querySelectorAll(".circle")];
+            const firstRect = firstCircle.getBoundingClientRect();
+            const startX = firstRect.left + firstRect.width / 2;
+            const direction = clientX >= startX ? 1 : -1;
+
+            const firstRowRect = rowCircles[0].getBoundingClientRect();
+            const lastRowRect = rowCircles[rowCircles.length - 1].getBoundingClientRect();
+
+            let limitedX = Math.max(
+                firstRowRect.left,
+                Math.min(clientX, lastRowRect.right)
+            );
+
+            const blocker = getOpponentBlocker(clientX);
+
+            if (!blocker) return limitedX;
+
+            const blockerRect = blocker.getBoundingClientRect();
+            const LINE_GAP = 12;
+
+            if (direction === 1) {
+                const stopX = blockerRect.left - LINE_GAP;
+
+                if (clientX >= stopX) {
+                    limitedX = Math.min(limitedX, stopX);
+                }
+            } else {
+                const stopX = blockerRect.right + LINE_GAP;
+
+                if (clientX <= stopX) {
+                    limitedX = Math.max(limitedX, stopX);
+                }
+            }
+
+            return limitedX;
+        }
+
+        function updateScratchLine(clientX) {
+            if (!activeScratchLine || !currentRow || !firstCircle) return;
+
+            const rowRect = currentRow.getBoundingClientRect();
+            const startRect = firstCircle.getBoundingClientRect();
+            const startCenterX = startRect.left + startRect.width / 2;
+            const limitedX = getLimitedPointerX(clientX);
+            const direction = limitedX >= startCenterX ? 1 : -1;
+            const selected = getSelectedCircles(clientX);
+
+            const lastCircle = selected.reduce((furthest, circle) => {
+                const rect = circle.getBoundingClientRect();
+
+                if (!furthest) return circle;
+
+                const furthestRect = furthest.getBoundingClientRect();
+
+                if (direction === 1) {
+                    return rect.right > furthestRect.right ? circle : furthest;
+                }
+
+                return rect.left < furthestRect.left ? circle : furthest;
+            }, null);
+
+            const lastRect = (lastCircle || firstCircle).getBoundingClientRect();
+
+            const startLeft = startRect.left - rowRect.left;
+            const startRight = startRect.right - rowRect.left;
+            const endLeft = lastRect.left - rowRect.left;
+            const endRight = lastRect.right - rowRect.left;
+
+            const centerY =
+                startRect.top + startRect.height / 2 - rowRect.top;
+
+            if (direction === 1) {
+                activeScratchLine.setAttribute("x1", startLeft);
+                activeScratchLine.setAttribute("x2", Math.max(startRight, endRight));
+            } else {
+                activeScratchLine.setAttribute("x1", Math.min(startLeft, endLeft));
+                activeScratchLine.setAttribute("x2", startRight);
+            }
+
+            activeScratchLine.setAttribute("y1", centerY);
+            activeScratchLine.setAttribute("y2", centerY);
+        }
+
+        function getSelectedCircles(clientX) {
+            const rowCircles = [...currentRow.querySelectorAll(".circle")];
+            const firstIndex = rowCircles.indexOf(firstCircle);
+            const firstRect = firstCircle.getBoundingClientRect();
+            const startX = firstRect.left + firstRect.width / 2;
+            const limitedX = getLimitedPointerX(clientX);
+            const direction = limitedX >= startX ? 1 : -1;
+
+            const selected = [];
+
+            rowCircles.forEach((circle, index) => {
+                const rect = circle.getBoundingClientRect();
+                const centerX = rect.left + rect.width / 2;
+
+                const isInDirection = direction === 1
+                    ? index >= firstIndex &&
+                    centerX >= startX &&
+                    rect.left <= limitedX
+                    : index <= firstIndex &&
+                    centerX <= startX &&
+                    rect.right >= limitedX;
+
+                const isAvailable =
+                    !scratchOwners.has(circle) ||
+                    scratchedThisTurn.includes(circle);
+
+                if (isInDirection && isAvailable) {
+                    selected.push(circle);
+                }
+            });
+
+            if (!selected.includes(firstCircle)) {
+                selected.push(firstCircle);
+            }
+
+            return selected;
+        }
+
+        function updateSelection(clientX) {
+            if (!isDragging || !currentRow || gameOver) return;
+
+            const newSelection = getSelectedCircles(clientX);
+
+            scratchedThisTurn.forEach(circle => {
+                if (!newSelection.includes(circle)) {
+                    circle.classList.remove("removed");
+                    scratchOwners.delete(circle);
+                }
+            });
+
+            newSelection.forEach(circle => {
+                if (!scratchOwners.has(circle)) {
+                    circle.classList.add("removed");
+                    scratchOwners.set(circle, currentPlayer);
+                }
+            });
+
+            scratchedThisTurn = newSelection;
+
+            // Do not finish the game while the player is still dragging.
+            // The player can move backward and change their selection.
+            // The winner is checked only after the mouse is released.
+        }
+
+        function updateTurn() {
+            player1Card.classList.toggle("active", currentPlayer === 1);
+            player2Card.classList.toggle("active", currentPlayer === 2);
+
+            status.textContent =
+                `Player ${currentPlayer}'s turn — select a circle.`;
+        }
+
+        function finishTurn() {
+            if (gameOver) return;
+
+            const remaining = getRemainingCircles();
+
+            if (remaining !== 1 && remaining !== 0) {
+                currentPlayer = currentPlayer === 1 ? 2 : 1;
+                updateTurn();
+                return;
+            }
+
+            gameOver = true;
+            isDragging = false;
+
+            cancelPendingAnimation();
+
+            activeScratchLine = null;
+            pointerId = null;
+
+            const winner = remaining === 1
+                ? currentPlayer
+                : (currentPlayer === 1 ? 2 : 1);
+
+            const loser = winner === 1 ? 2 : 1;
+
+            winnerTitle.textContent = `Player ${winner} Wins!`;
+
+            winnerMessage.textContent = remaining === 1
+                ? `Player ${loser} loses. Exactly one circle remains!`
+                : "The last circle was scratched.";
+
+            status.textContent = `Player ${winner} is the winner!`;
+
+            player1Card.classList.remove("active");
+            player2Card.classList.remove("active");
+
+            requestAnimationFrame(() => {
+                if (gameOver) {
+                    winnerModal.classList.add("show");
+                }
+            });
+        }
+
+        function cancelPendingAnimation() {
+            if (animationFrame !== null) {
+                cancelAnimationFrame(animationFrame);
+                animationFrame = null;
+            }
+
+            latestPointerX = null;
+        }
+
+        function startDragging(event, circle) {
+            if (gameOver || isDragging) return;
+
+            if (event.pointerType === "mouse" && event.button !== 0) return;
+
+            if (scratchOwners.has(circle)) return;
+
+            event.preventDefault();
+
+            isDragging = true;
+            pointerId = event.pointerId;
+            currentRow = circle.closest(".row");
+            firstCircle = circle;
+
+            scratchedThisTurn = [circle];
+
+            circle.classList.add("removed");
+            scratchOwners.set(circle, currentPlayer);
+
+            activeScratchLine = createScratchLine(
+                currentRow,
+                circle,
+                currentPlayer
+            );
+
+            latestPointerX = event.clientX;
+
+            try {
+                circle.setPointerCapture(event.pointerId);
+            } catch (error) {
+                // Pointer capture is optional.
+            }
+        }
+
+        board.addEventListener("pointermove", event => {
+            if (
+                !isDragging ||
+                gameOver ||
+                event.pointerId !== pointerId
+            ) {
+                return;
+            }
+
+            latestPointerX = event.clientX;
+
+            if (animationFrame !== null) return;
+
+            animationFrame = requestAnimationFrame(() => {
+                animationFrame = null;
+
+                if (
+                    !isDragging ||
+                    latestPointerX === null ||
+                    gameOver
+                ) {
+                    return;
+                }
+
+                const x = latestPointerX;
+
+                updateSelection(x);
+
+                if (!gameOver) {
+                    updateScratchLine(x);
+                }
+            });
+        });
+
+        function endDragging(event) {
+            if (!isDragging) return;
+
+            if (event && event.pointerId !== pointerId) return;
+
+            // Apply the final pointer position before ending the drag.
+            if (
+                event &&
+                typeof event.clientX === "number" &&
+                !gameOver
+            ) {
+                updateSelection(event.clientX);
+
+                if (!gameOver) {
+                    updateScratchLine(event.clientX);
+                }
+            }
+
+            cancelPendingAnimation();
+
+            // The mouse or finger has now been released.
+            isDragging = false;
+
+            // Check for a winner only after release.
+            if (scratchedThisTurn.length > 0 && !gameOver) {
+                finishTurn();
+            }
+
+            currentRow = null;
+            firstCircle = null;
+            scratchedThisTurn = [];
+            activeScratchLine = null;
+            pointerId = null;
+        }
+
+        circles.forEach(circle => {
+            circle.addEventListener("pointerdown", event => {
+                startDragging(event, circle);
+            });
+        });
+
+        window.addEventListener("pointerup", endDragging);
+        window.addEventListener("pointercancel", endDragging);
+
+        board.addEventListener("dragstart", event => {
+            event.preventDefault();
+        });
+
+        function restartGame() {
+            cancelPendingAnimation();
+
+            isDragging = false;
+            currentRow = null;
+            firstCircle = null;
+            scratchedThisTurn = [];
+            activeScratchLine = null;
+            pointerId = null;
+
+            circles.forEach(circle => {
+                circle.classList.remove("removed");
+            });
+
+            scratchOwners.clear();
+
+            document.querySelectorAll(".scratch-layer").forEach(svg => {
+                svg.innerHTML = "";
+            });
+
+            currentPlayer = 1;
+            gameOver = false;
+
+            winnerModal.classList.remove("show");
+
+            updateTurn();
+        }
+
+        document.getElementById("restartButton")
+            .addEventListener("click", restartGame);
+
+        document.getElementById("playAgainButton")
+            .addEventListener("click", restartGame);
+
+        updateTurn();
+    </script>
+</body>
+
+</html>
